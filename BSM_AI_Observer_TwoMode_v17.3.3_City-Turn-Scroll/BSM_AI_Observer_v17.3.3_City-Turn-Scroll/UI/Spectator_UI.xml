@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Context Name="BBS_UI" >
+	<GridButton ID="BSM_BackButton" Anchor="R,T" Offset="-24,132" Size="220,40" Style="MainButton" String="LOC_BSM_BACK_TO_SPECTATOR" Hidden="1" />
+	<GridButton ID="BSM_LeaderScrollLeft" Anchor="R,T" Offset="-24,180" Size="44,32" Style="MainButton" String="&lt;" />
+	<GridButton ID="BSM_LeaderScrollRight" Anchor="R,T" Offset="-72,180" Size="44,32" Style="MainButton" String="&gt;" />
+</Context>

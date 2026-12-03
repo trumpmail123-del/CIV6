@@ -1,0 +1,9 @@
+﻿BSM AI Observer Two-Mode v17.3.3 City-Turn-Scroll
+===================================
+
+BUILD_ID    = BSM-17.3.3-CITY-TURN-SCROLL-20261203
+INFO_CODE   = BSM178-CITY-TURN-SCROLL-7F4A9D61
+MOD_ID      = 7f4a9d61-3e2c-4b0f-9a84-1d6c52e7b931
+VERSION     = 178
+GAME_TARGET = Civilization VI 1.0.12.74 / build 26595377 (Nov 2026 security hotfix)
+BASE        = BSM AI Observer Two-Mode v17_Audited

@@ -1,0 +1,19 @@
+BSM AI Observer Two-Mode v17 – Source Audit
+
+This package fixes a real loading defect in v16.1:
+- FullPOV Lua files were incorrectly listed inside UpdateDatabase/WritingBoostFix.
+- Those Lua paths have been removed from UpdateDatabase.
+- The 15 FullPOV scripts remain declared under <Files> and are registered by explicit <ReplaceUIScript> actions.
+
+Additional state repair:
+- Returning from AI POV now clears SPEC_LAST_ID, BSM_TARGET_PLAYER, BSM_MODE, and OBSERVER_ID for the spectator.
+- Spectator mode is explicitly restored with observer target 1000.
+
+Static verification performed:
+1. Every <File> path in the modinfo exists in this package.
+2. XML parses successfully.
+3. Every FullPOV LuaReplace path exists.
+4. No FullPOV Lua file remains inside UpdateDatabase.
+
+Important limitations:
+This audit does NOT claim that Civ VI gameplay-engine behavior has been fully proven. In particular, a public Gameplay Lua API to prevent a full-civilization spectator from generating era score was not found in the supplied source files, and true engine-level local-player ownership switching cannot be proven from the supplied UI files alone. Those items are therefore not marked complete.

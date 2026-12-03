@@ -1,0 +1,345 @@
+﻿BSM AI Observer Two-Mode v17.3.3 City-Turn-Scroll
+=====================================
+
+This build is based on v17_Audited. It fixes the P0 (blocking) issues found in
+the audit. P1/P2 items are intentionally left for the next pass.
+
+17.3.3 CITY/TURN/SCROLL (2026-12-03):
+- Reverted AI POV to observer-only for reliable End Turn in every view. The
+  real local-player switch consumed the Spectator turn; that is why End Turn
+  died after switching. Local switch remains available as an explicit opt-in.
+- CityBannerManager no longer destroys/recreates every banner on POV refresh
+  (that lost all CityName labels). It now refreshes names/stats and reapplies
+  fog state in place.
+- CityBanner.UpdateName is called by RefreshPlayerBanners; empty names fall
+  back to "?" until CityNameChanged.
+- TechTree/CivicsTree no longer call View on every GameCoreEventPublishComplete
+  for the same target; this stops the repeated screen-refresh sound/CPU churn.
+- WorldCongressPopup.CheckShouldOpen is debounced by turn segment; it no longer
+  re-runs WC_Open/SetupWorldCongress on every event (repeated effect sound).
+- Added explicit leader-list scroll buttons in Spectator_UI plus wheel handler.
+- Added MapStartPositions rows for Spectator on TSL Earth maps, and kept
+  HumanPlayable=1, so True Start Location can list the Spectator.
+
+17.3.2 MUSIC/CONGRESS/UI (2026-12-02):
+- AI POV uses the real local player again, now with End Turn enabled in every
+  view (ActionPanel no longer disables it). This is what lets the engine play
+  the target AI's normal civilization/era music pool while still allowing the
+  user to click End Turn.
+- Observer mode keeps the Spectator local player; the engine therefore has no
+  AI music track to play there.
+- World Congress live voting popup is suppressed for both Spectator and AI POV;
+  the spectator and viewed AI abstain automatically so the session can resolve.
+  Stage-4 results remain available read-only, and the Congress button in AI POV
+  opens the review instead of the voting UI.
+- CityBannerManager now switches its spectator banner mode per POV target; AI
+  POV uses normal visibility instead of the pure-Spectator all-visible path.
+- Leader ribbon accepts mouse-wheel scrolling for large AI counts.
+- Spectator Players rows set HumanPlayable=1 so True Start Location maps can
+  offer the Spectator in the leader picker.
+
+17.3.1 TURN/LOAD FIX (2026-12-02):
+- Reverted AI POV to observer-only. The real local-player switch consumed
+  the Spectator turn, so after returning End Turn did nothing and the AI
+  showed please-wait. Observer-only keeps the Spectator turn active.
+- BSM_MODE=SPECTATOR is now authoritative for UI target resolution, so a
+  failed GameConfiguration hint clear cannot keep End Turn disabled.
+- LoadScreen guards SPlayer_N label/icon lookups; 20-AI Huge Earth no longer
+  throws at UI/LoadScreen.lua:552.
+- Note: 20 AI + 1 Spectator needs 21 slots; a 20-player map can only hold 19 AI
+  plus the Spectator.
+
+17.3.0 UI/CONGRESS FIX (2026-12-01):
+- Removed the 20-second automatic ribbon toggle between stats and Science/
+  Culture progress. Score/Techs/Eras/Army/Yield/Total are now manual and stay
+  on the user's choice.
+- Pinned the Spectator portrait in AI POV so Back to Spectator cannot vanish
+  after a ribbon refresh.
+- WorldCongressPopup: in Spectator, no longer calls UI.RequestAction(ENDTURN)
+  after an empty ballot. This was the source of the automatic "next turn".
+  The spectator (and the viewed AI in AI POV) now abstain without ending the
+  human turn; stage-4 results open read-only.
+- Added LuaEvents.BSM_RefreshWorldUI; WorldViewIconsManager, UnitFlagManager
+  and CityBannerManager rebuild on every POV target change, fixing resource
+  icons appearing only after a second AI-to-AI switch.
+- City banners are clickable in AI POV and select the AI city directly.
+- CityBannerManager updates its spectator flag on LocalPlayerChanged, and
+  UnitFlagManager updates g_spec; city banners/unit flags follow the actual
+  local player instead of staying in full-map spectator mode.
+- BarbarianClansMode tribe-banner creation is pcall-guarded so its known
+  InstanceManager nil error cannot spam/abort the banner handler.
+- BSM_TEAM color tags are stripped before truncation; no more literal
+  "[COLOR_" text in the ribbon.
+- Missing AI city names fall back to "?" until CityNameChanged refreshes them.
+
+17.2.2 OBSERVER FIX (2026-12-01, after the first video):
+- AI POV now defaults to OBSERVER-ONLY: SetLocalObserverTo(aiID) changes the
+  camera/fog/data view, but Game.GetLocalPlayer() stays the Spectator. This
+  removes the engine side effects of changing the local player:
+  automatic turn advance and AI leader-scene background audio.
+  The full AI data set is provided by the BSM target resolvers.
+- If you explicitly need Game.GetLocalPlayer()==AI, set
+  BSM_USE_LOCAL_PLAYER_SWITCH = true near the top of Data/Spectator.lua.
+  That will bring back the automatic turn/audio side effects.
+- Added BSM_ClearSpectatorVisibility(). Older BSM saves contain a full-map
+  spectator visibility layer; it is now cleared on load and before each switch
+  so AI POV no longer inherits the old full map.
+- WorldViewIconsManager and UnitFlagManager now treat "spectator" specially
+  only in pure Spectator. In AI POV they use the AI observer's visibility, so
+  barbarian/unit flags do not appear through fog.
+
+17.2.1 (2026-12-01, after the first 17.2 runtime log):
+- Game:SetProperty is nil in the patched UI context. The Diplomacy Ribbon no
+  longer calls it; clicking a leader now writes the UI-only hint
+  GameConfiguration "BSM_UI_TARGET" (pcall-protected) before firing
+  UIDoObserverPlayer. Gameplay still writes BSM_TARGET_PLAYER and calls
+  SetLocalPlayerAndObserver.
+- BSM_GetObservedPlayerID / BSM_POV_TargetPlayer read BSM_UI_TARGET first, so
+  panels switch immediately even if the UI->Gameplay event is deferred.
+- Renamed UI/FullPOV/GreatPeoplePopup_FullPOV.lua to BSM_GreatPeoplePopup.lua.
+  The base file does include("GreatPeoplePopup_", true), and the old name made
+  the wildcard include itself, causing a C-stack overflow and aborting the
+  Great People context.
+- TechTree/CivicsTree now guard OnLocalPlayerTurnBegin/OnLocalPlayerTurnEnd
+  when the deferred base init has not run (no more nil m_kCurrentData errors).
+- Returning to Spectator clears BSM_UI_TARGET to 1000.
+
+2026-12-01 RUNTIME HOTFIX (after the Nov 2026 security patch)
+-------------------------------------------------------------
+The first P0 build hit the new read-only UI table in the patched game:
+
+  Runtime Error: Attempt to modify read-only table
+  UI/BSM_POV_Common.lua:78
+
+Every FullPOV context aborted at load, so there were no tech/civic/full POV
+panels, and the Diplomacy Ribbon had no AI list. Three fixes:
+
+1. BSM_POV_Common no longer assigns UI.RequestPlayerOperation directly.
+   The assignment is wrapped in pcall; if the UI table is read-only it is
+   skipped and logs:
+     BSM COMPAT [FullPOV] operation_guard=false
+   The context continues loading. A real read-only lock will be P1.
+
+2. The AI list was empty because removing SetHasMet also removed the
+   "isMet" flag used by the ribbon filter. The ribbon now treats every alive
+   major as visible for display only when bspec_loc is true; no diplomatic
+   contact, no era score, no congress membership is created.
+
+3. TechTree/CivicsTree called the base initializer in pure Spectator, which
+   called View(nil) and threw "attempt to index a nil value". Base init is now
+   deferred until the first AI POV selection; in pure Spectator the trees stay
+   uninitialized and silent.
+
+4. The Spectator's own empty "Observer" stat entry is hidden in pure
+   Spectator. In AI POV the Spectator entry is still present and its label is
+   now "Back"; clicking it returns to Spectator.
+
+Note: in pure Spectator the Science/Culture/Religion/... LaunchBar buttons are
+intentionally hidden. To see the tech/civic trees, click an AI leader portrait
+first (AI POV), then the vanilla Science/Culture buttons reappear.
+
+SECURITY PATCH (NOVEMBER 2026) COMPATIBILITY
+--------------------------------------------
+Game version: 1.0.12.74 / build 26595377 (Windows security hotfix, Nov 2026).
+The patch fixes CVE-2026-116370: a type confusion in the Lua sandbox
+loadstring. It may break mods that use dynamic code execution or sandbox
+escapes. This build does NOT use loadstring/load/dofile/require/io/os/debug/
+string.dump, and it contains NO GameConfiguration.SetValue call.
+
+Verified on this machine:
+- Post-patch Modding.log still processes ReplaceUIScript actions.
+- A post-patch workshop UI mod that includes base UI files (InstanceManager,
+  ModalScreen_PlayerYieldsHelper, AdjacencyBonusSupport) loads normally.
+- Post-patch GameCore_XP2_FinalRelease.dll still registers
+  PlayerManager.SetLocalObserverTo and SetLocalPlayerAndObserver.
+- GameCore still registers Game:SetProperty; exe still has
+  UI.RequestPlayerOperation and GameConfiguration.GetValue.
+
+Still must be tested in game:
+1. Whether PlayerManager.SetLocalPlayerAndObserver is callable from a Script
+   context (binding exists, but namespace isolation may restrict it).
+2. Whether this mod's ReplaceUIScript + include chain loads unchanged.
+Look for these lines in Lua.log:
+  BSM COMPAT [gameplay] ... SetLocalPlayerAndObserver=true/false
+  BSM COMPAT [ui] ...
+  BSM COMPAT [FullPOV] common loaded ...
+  BSM SWITCH -> AI_POV target=... local=... observer=...
+  BSM SWITCH -> SPECTATOR local=... observer=1000
+
+If SetLocalPlayerAndObserver=false, the build falls back to SetLocalObserverTo
+and prints a BSM WARNING; AI data panels still switch, but local-player/fog
+will be incomplete. Report that log and the next pass will use route A.
+
+WHAT WAS FIXED (P0)
+-------------------
+1. Removed every GameConfiguration.SetValue call from Data/Spectator.lua.
+   SetValue is UI-only in Civ6; calling it from a gameplay script could abort
+   DoObserverPlayer/UndoObserver before SetLocalObserverTo ran.
+   All state now travels through Game:SetProperty:
+     BSM_MODE              "SPECTATOR" / "AI_POV"
+     BSM_TARGET_PLAYER      selected AI, or nil
+     BSM_LOCAL_SPEC         this client's Spectator slot
+     BSM_PREV_LOCAL         local player before entering AI POV
+     BSM_PREV_OBSERVER      observer before entering AI POV
+
+2. AI POV now calls PlayerManager.SetLocalPlayerAndObserver(aiID) (guarded),
+   not only SetLocalObserverTo(aiID). Returning restores the saved local player
+   and the native observer view (1000).
+
+3. Removed the spectator's full-map visibility writes:
+   - no ChangeVisibilityCount(+1) in Spec_Script_Init
+   - no RecheckVisibilityOnAll()
+   - no CityBuilt visibility handler registration
+   The full map now comes from the native observer view. This is the intended
+   fix for spectator era score, World Congress eligibility, and AI POV
+   inheriting the full map.
+
+4. Added a real "Back to Spectator" button (top-right, shown only in AI POV)
+   and made the Spectator leader portrait in the Diplomacy Ribbon return to
+   Spectator when clicked.
+
+5. Removed the automatic UndoObserver on TurnEnd and the turn>50/
+   GAME_NO_BARBARIANS branch. AI POV now persists until the user returns.
+
+6. Added FullPOV mode gates. In pure Spectator, EraProgressPanel, EraReview,
+   EraComplete, World Congress, CityPanel, CityStates, World Rankings,
+   Religion, Espionage, Trade, Great People and Climate screens close instead
+   of falling back to the Spectator's empty civilization data.
+
+7. Added a shared UI/BSM_POV_Common.lua resolver. It reads Game properties,
+   so it still works after SetLocalPlayerAndObserver changes GetLocalPlayer.
+   All FullPOV files now include it.
+
+8. Cleaned the LaunchBar in pure Spectator: Science/Culture/Government/
+   GreatWorks/GreatPeople/Religion buttons and their bolts/meters are hidden.
+   AI POV restores them.
+
+9. Fixed runtime bugs:
+   - OnUnitCaptured used an undefined unitID
+   - OnDistrictAddedToMap used undefined plotX/plotY
+   - OnPantheonFounded used a function-local bspec
+   - notifications now go to the Spectator even when GetLocalPlayer() is the AI
+
+10. modinfo:
+   - removed ReplaceUIScript for WorldCongress (gameplay script, not UI context)
+   - removed ReplaceUIScript for CongressButton (include-only instance)
+   - added UI/BSM_POV_Common.lua and all 13 live FullPOV files to ImportFiles
+   - version 173, name v17.2.1 Switch Fix
+
+11. Old-save compatibility:
+   - OBSERVER_ID_<spec> is now only a fallback when BSM_MODE is not set.
+   - No GameConfiguration.SetValue remains anywhere in this build.
+   - If the observed AI dies, OnGameTurnStartedRecalculate restores Spectator.
+
+12. v17.2 Full read-only additions:
+   - Replaced ActionPanel with UI/Replacements/actionpanel_bsm.lua. In AI POV,
+     DoEndTurn/OnEndTurnClicked return immediately and EndTurnButton is kept
+     disabled on every game-core event. In Spectator, base behavior remains.
+   - Replaced ProductionPanel with a copy of the current base file; OnItemClicked
+     returns immediately in AI POV, so production/purchase items are read-only
+     while the panel can still be viewed.
+   - GreatPeoplePopup: Recruit/Reject/Patronize handlers return immediately in
+     AI POV.
+   - ReligionScreen: ConfirmPantheonBeliefs/ConfirmReligionBeliefs return
+     immediately in AI POV.
+   - WorldCongressPopup: OnAccept and the auto-submit block are skipped in AI
+     POV; votes can be viewed but not submitted.
+   - CityPanel: SetYieldFocus/SetYieldIgnore/OnTogglePurchaseTile return
+     immediately in AI POV.
+   - Spectator_UI disables known dangerous controls by path in AI POV:
+     ActionPanel EndTurn, GovernmentScreen ConfirmPolicies, WorldCongressPopup
+     AcceptButton, ReligionScreen ConfirmBeliefs/ConfirmReligion.
+   - This is a button/handler-level lock because the Nov 2026 patch makes the
+     UI table read-only, so UI.RequestPlayerOperation can no longer be
+     monkey-patched.
+
+FILES CHANGED
+-------------
+Data/Spectator.lua
+UI/BSM_Observer_Data.lua                (rewritten as single source of truth)
+UI/BSM_POV_Common.lua                   (new)
+UI/Spectator_UI.lua
+UI/Spectator_UI.xml                     (Back button)
+UI/TopPanel_Spectator.lua
+UI/CityStates.lua
+UI/Replacements/launchbar_spec.lua
+UI/Replacements/unitpanel_spec.lua
+UI/Replacements/worldinput_spec.lua
+UI/Replacements/governmentscreen_spec.lua
+UI/Replacements/diplomacyribbon_spec.lua
+UI/ToolTipHelper_PlayerYields.lua
+UI/Replacements/greatworkshowcase.lua   (legacy key cleanup, inert file)
+UI/Replacements/greatworksoverview.lua  (legacy key cleanup, inert file)
+UI/Replacements/leadericon.lua          (legacy key cleanup, inert file)
+UI/Replacements/worldtracker.lua        (legacy key cleanup, inert file)
+UI/FullPOV/*_FullPOV.lua                (13 live files: common header + gate)
+UI/FullPOV/ReligionScreen_FullPOV.lua   (+ GameCapabilities include)
+Lang/Text_EN.xml                        (+ LOC_BSM_BACK_TO_SPECTATOR, en/zh)
+Better Spectator Mod v1.modinfo
+
+INSTALL
+-------
+Copy the BSM_AI_Observer_v17_P0Fixed folder into:
+  Documents\My Games\Sid Meier's Civilization VI\Mods\
+Then enable "BSM AI Observer Two-Mode v17.3.3 City-Turn-Scroll" in Additional Content.
+Do not enable the old v16.1/v17 copy at the same time (same Mod id).
+
+QUICK TEST / LOG ASSERTIONS
+---------------------------
+Enter AI POV:
+  Game.GetLocalObserver()      -> AI id
+  Game.GetLocalPlayer()        -> AI id (route B; if the local-player switch is
+                                  unavailable, this stays the Spectator and only
+                                  the observer view changes)
+  Game:GetProperty("BSM_MODE") -> "AI_POV"
+  Game:GetProperty("BSM_TARGET_PLAYER") -> AI id
+
+Back to Spectator:
+  Game.GetLocalPlayer()        -> Spectator id
+  Game.GetLocalObserver()      -> 1000 (PlayerTypes.OBSERVER)
+  Game:GetProperty("BSM_MODE") -> "SPECTATOR"
+  Game:GetProperty("BSM_TARGET_PLAYER") -> nil
+
+Lua.log must not contain:
+  - "SetValue" / "attempt to call field 'SetValue'"
+  - "FindID" with a nil unit
+  - "plotX" / "plotY" nil arithmetic
+  - "GameCapabilities" nil
+
+KNOWN LIMITATIONS / P1 (NEXT PASS)
+----------------------------------
+- EraProgressPanel and EraReviewPopup are AddUserInterfaces contexts; whether
+  ReplaceUIScript applies to them must be verified in game. If not, move the
+  replacement to the AddUserInterfaces owner / hook the open path.
+- EraCompletePopup_FullPOV is still the old vanilla Base copy, not the current
+  Expansion2 version (GS golden/dark age art and color key are downgraded).
+- ReligionScreen_FullPOV is still an old fork. It now includes GameCapabilities,
+  but maxReligions is hardcoded to 2 and GS religion logic is incomplete.
+- About 9 replacement files under UI/Replacements are still imported but not
+  registered: CityBannerManager, UnitFlagManager, WorldTracker,
+  StatusMessagePanel, GreatWorksOverview, GreatWorksShowcase, LeaderIcon,
+  MapSearchPanel, diplomacyribbon.xml. They remain inert.
+- The read-only lock is still incomplete for production:
+  CityManager.RequestCommand/RequestOperation, UnitManager.RequestCommand/
+  RequestOperation, DiplomacyManager sessions, ActionPanel End Turn,
+  NotificationPanel clicks, and policy confirmation need explicit coverage.
+- World Congress votes are blocked by the FullPOV UI patch but buttons are not
+  visually disabled. The old CongressButton_FullPOV is dead code.
+- Multi-observer state is keyed by BSM_LOCAL_SPEC now, but should be tested
+  with 2+ spectators.
+- Save/load in AI POV is intentionally reset to Spectator on LoadScreenClose;
+  add an explicit "resume last POV" option later.
+- Some player-facing notifications are still hardcoded English.
+- UI/Replacements/diplomacyribbon.xml has a malformed Anchor attribute and is
+  not loaded; do not register it until fixed.
+
+TEST MATRIX (P1)
+----------------
+1. SP Spectator: full map, AI list, manual End Turn, no civ UI, no congress.
+2. Click AI: observer+local player switch, AI fog, all vanilla panels.
+3. AI POV: tech/civic, era, great people, climate, congress, city, city-state,
+   victory, religion, trade, espionage all show the AI.
+4. Lock: cannot move/produce/declare war/vote/change policies/end AI turn.
+5. Back: all AI panels close, no stale OBSERVER_ID, next AI switch is clean.
+6. Era transition, congress session, observed AI death, save/load, 2 observers.
+7. Lua.log clean.

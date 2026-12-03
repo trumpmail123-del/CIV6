@@ -1,0 +1,6 @@
+FULL TWO-MODE SOURCE CHECKLIST
+Implemented source changes:
+- AI POV: original contexts replaced for Era, Great People, Climate, World Congress, City Panel, City States, Rankings, Religion, Espionage, Trade.
+- Each context resolves selected AI from OBSERVER_ID and blocks UI.RequestPlayerOperation in AI POV.
+- Spectator/AI mode properties set in gameplay switch functions.
+Known engine limitation: era score generation and World Congress participant eligibility are not safely overridden by these UI/gameplay scripts and are NOT claimed solved.
